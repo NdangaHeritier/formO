@@ -52,7 +52,7 @@ Set these in **Project → Settings → Environment Variables** (Production and 
 | `FORMO_ENCRYPTION_KEY` | 32+ random chars |
 | `FORMO_HMAC_PEPPER` | 32+ random chars |
 | `CRON_SECRET` | 32+ random chars |
-| `BETTER_AUTH_URL` | your deployed origin, e.g. `https://formo.vercel.app` |
+| `BETTER_AUTH_URL` | your deployed origin, e.g. `https://www.tryformo.tech` |
 | `TRUSTED_ORIGINS` | comma-separated extra browser origins, if any |
 
 Do **not** set `FORMO_ALLOW_DEV_SECRETS` or `FORMO_ALLOW_LOCAL_SMTP` in production —

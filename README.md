@@ -82,7 +82,7 @@ Create a Neon project and set these Vercel environment variables (Production and
 | `DATABASE_URL_UNPOOLED` | Neon **direct** connection string, used by Prisma CLI |
 | `FORMO_DATABASE_URL` | Optional explicit app connection string when the host injects its own `DATABASE_URL` |
 | `BETTER_AUTH_SECRET`, `FORMO_ENCRYPTION_KEY`, `FORMO_HMAC_PEPPER`, `CRON_SECRET` | 32+ character secrets |
-| `BETTER_AUTH_URL` | Deployed origin, e.g. `https://form-o.vercel.app` |
+| `BETTER_AUTH_URL` | Deployed origin, e.g. `https://www.tryformo.tech` |
 | `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET` | OAuth app credentials |
 | `SMTP_*` | SMTP transport and credentials for verification and delivery email |
 | `TURNSTILE_SECRET_KEY` | Optional bot protection |

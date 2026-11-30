@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     title: 'FormO — Effortless Form Submission and Email Handling',
     description:
       'Collect form data and send beautiful emails instantly. Whether you’re a dev or not, FormO makes it simple.',
-    url: 'https://withformo.vercel.app',
+    url: 'https://www.tryformo.tech',
     siteName: 'Formo',
     images: [
       {
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     images: ['/Twitter-card.png'], // <-- Use your local image
     creator: '@ndanga_dev',
   },
-  metadataBase: new URL('https://withformo.vercel.app'),
+  metadataBase: new URL('https://www.tryformo.tech'),
   other: {
     'apple-mobile-web-app-title': 'Formo',
   },

@@ -29,12 +29,16 @@ FormO supports three kinds of recurring email. All three enqueue into the **same
 
 ## Authoring a platform issue
 
-`/admin/newsletter` requires the global `User.role === "admin"` and is independent of
-workspace roles. An issue stores subject, HTML, optional plain text, an audience filter and
-an eligibility timestamp (`publishAt`). Audience filters support `interest` and `role`.
-Only the newest eligible issue is sent, and issues older than 27 hours are retired so every
-timezone gets one 9 AM window. Issues can be canceled; only draft/canceled issues can be
-deleted.
+The platform admin area is a **third, distinct surface** with its own `/admin` route tree,
+shell and navigation. It shares no chrome or audience context with `/developer` or
+`/non-dev`, and access is gated by the global `User.role === "admin"` — independent of both
+workspace roles and the onboarding `interest`. `/admin` shows the platform overview;
+`/admin/newsletter` is the composer.
+
+An issue stores subject, HTML, optional plain text, an audience filter and an eligibility
+timestamp (`publishAt`). Audience filters support `interest` and `role`. Only the newest
+eligible issue is sent, and issues older than 27 hours are retired so every timezone gets
+one 9 AM window. Issues can be canceled; only draft/canceled issues can be deleted.
 
 Every system email gets a signed unsubscribe footer. Per-user placeholder substitution is
 deliberately not supported — a platform issue is a static snapshot, as are workspace

@@ -121,8 +121,8 @@ Configure two jobs in cron-job.org, both with header
 
 | Job | URL | Schedule |
 | --- | --- | --- |
-| Enqueue | `https://form-o.vercel.app/api/cron/digest` | Every 15 minutes |
-| Deliver | `https://form-o.vercel.app/api/cron/deliver` | Every 15 minutes |
+| Enqueue | `https://www.tryformo.tech/api/cron/digest` | Every 15 minutes |
+| Deliver | `https://www.tryformo.tech/api/cron/deliver` | Every 15 minutes |
 
 Neither job is a Vercel Cron entry; `vercel.json` intentionally keeps only the legacy
 maintenance and delivery schedules. The enqueue endpoint is safe at any cadence because
