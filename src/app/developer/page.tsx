@@ -1,6 +1,6 @@
 ﻿"use client";
 import DeveloperShell from "@/components/Developer/DeveloperShell";
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, Suspense } from 'react';
 
 import FormButton from '@/components/Global/FormButton';
 import { Icon } from '@/components/Global/Icon';
@@ -12,153 +12,130 @@ import NewDeveloperForm from '@/components/Developer/Modals/Forms/NewDeveloper';
 import LinkButton from '@/components/Global/LinkButton';
 
 import AnalyticsGroup from '@/components/Developer/AnalyticsGroup';
-import AnalyticsCharts from '@/components/Charts/AnalyticsCharts';
 import DeveloperHomeOverview from '@/components/Developer/DeveloperHomeOverview';
-import { SkeletonGrid } from '@/components/Global/Skeleton';
-  
-const Developer= () => {
- 
-    // Fetch projects from API
+import RecentSubmissions from '@/components/Developer/RecentSubmissions';
+import AnalyticsCharts from '@/components/Charts/AnalyticsCharts';
+import DashboardTabs from '@/components/Developer/DashboardTabs';
+import { SkeletonGrid, SkeletonMetricCard } from '@/components/Global/Skeleton';
 
-    const [projects, setProjects] = useState<ProjectType[]>([]);
-    const [loadingProjects, setLoadingProjects] = useState(true);
-    const loadProjects = useCallback(() => {
-      fetch("/api/projects")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { projects?: ProjectType[] } | null) => {
-          if (data?.projects) {
-            setProjects(data.projects);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoadingProjects(false));
-    }, []);
+const Developer = () => {
+  const [projects, setProjects] = useState<ProjectType[]>([]);
+  const [loadingProjects, setLoadingProjects] = useState(true);
+  const loadProjects = useCallback(() => {
+    fetch("/api/projects")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { projects?: ProjectType[] } | null) => {
+        if (data?.projects) setProjects(data.projects);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingProjects(false));
+  }, []);
 
-    useEffect(() => {
-      loadProjects();
-    }, [loadProjects]);
+  useEffect(() => {
+    loadProjects();
+  }, [loadProjects]);
 
-    // trigger to show create new project model..
-    const [isCreateProjectModelOpen, setIsCreateProjectModelOpen] = useState(false);
+  const [isCreateProjectModelOpen, setIsCreateProjectModelOpen] = useState(false);
+
+  const projectsPanel = (
+    <div className="relative min-w-0 rounded-3xl">
+      <Squares parLength={100} />
+      <div className="projects relative z-10 grid grid-cols-1 gap-card rounded-3xl bg-gradient-to-tr from-zinc-100 to-zinc-100/50 p-panel dark:from-zinc-950 from-80% to-20% dark:to-zinc-950/50">
+        <div className="flex items-center justify-between gap-3">
+          <div className="title text-xl font-bold">Projects</div>
+          <FormButton type='button' variant='primary' onClick={() => setIsCreateProjectModelOpen(true)}>
+            <Icon name="Plus" size={15} className="text-zinc-200 dark:text-zinc-800" />
+            Add Project
+          </FormButton>
+        </div>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {loadingProjects ? (
+            <SkeletonGrid count={3} />
+          ) : projects.length > 0 ? (
+            projects.map((project) => (
+              <ProjectCard
+                key={project.id}
+                id={project.id}
+                name={project.name}
+                slug={project.slug}
+                description={project.description}
+                user={project.user}
+                forms={project.forms}
+                formsCount={project.formsCount}
+                submissionsCount={project.submissionsCount}
+                endpoint={project.latestFormEndpoint}
+                created={project.created}
+                updated={project.updated}
+                status={project.status}
+                onChanged={loadProjects}
+              />
+            ))
+          ) : (
+            <div className="p-5 text-center text-zinc-500">No projects found. Please create a new project.</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const resourcesStrip = (
+    <section className="grid min-w-0 grid-cols-1 gap-3 rounded-3xl border border-zinc-100 bg-white p-5 dark:border-zinc-900 dark:bg-zinc-950 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="grid grid-cols-1 gap-0.5">
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Quick start</h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Four steps from project to live form.</p>
+        </div>
+        <LinkButton href='/developer/forms' variant='secondary'>
+          <Icon name="Rocket" size={15} className="text-zinc-400 dark:text-zinc-700" />
+          Quick Start
+        </LinkButton>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <GuideCard icon="FolderPlus" title="Create a Project" desc="Spin up a new project to modularize and manage your forms." />
+        <GuideCard icon="SquareCode" color='pink' title="Add Dynamic Forms" desc="Design and deploy robust forms inside your project." />
+        <GuideCard icon="Code2" color='orange' title="Integrate API" desc="Plug your forms into any frontend using generated endpoints." />
+        <GuideCard icon="BellDot" color='green' title="Email Notifications" desc="Get customizable alerts for every new submission." />
+      </div>
+    </section>
+  );
+
+  const tabs = [
+    {
+      id: "overview",
+      label: "Overview",
+      content: (
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          <AnalyticsGroup />
+          <DeveloperHomeOverview />
+          {resourcesStrip}
+        </div>
+      ),
+    },
+    { id: "analytics", label: "Analytics", content: <AnalyticsCharts scope="workspace" /> },
+    {
+      id: "activity",
+      label: "Activity",
+      content: (
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          <RecentSubmissions />
+        </div>
+      ),
+    },
+    { id: "projects", label: "Projects", content: projectsPanel },
+  ];
 
   return (
     <DeveloperShell>
-      {/* display createProjectModel */}
       {isCreateProjectModelOpen && (
         <NewDeveloperForm onClick={() => setIsCreateProjectModelOpen(false)} />
       )}
-
-      {/* Dashboard */}
-      <section className="dashboard bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 p-5 md:p-8 grid grid-cols-1 gap-y-10 rounded-3xl">
-        {/* Analytics section */}
-        <AnalyticsGroup />
-
-        {/* Charts */}
-        <AnalyticsCharts scope="workspace" />
-
-        {/* Operations overview */}
-        <DeveloperHomeOverview />
-
-        {/* Projects Section */}
-        <div className="relative rounded-3xl">
-          <Squares parLength={100} />
-          <div className="projects relative z-10 grid grid-cols-1 gap-card bg-gradient-to-tr from-zinc-100 to-zinc-100/50 dark:from-zinc-950 from-80% to-20% dark:to-zinc-950/50 rounded-3xl p-panel">
-            <div className="flex items-center justify-between">
-              <div className="title text-xl font-bold">Projects</div>
-              <FormButton type='button' variant='primary' onClick={() => setIsCreateProjectModelOpen(true)}>
-                <Icon name="Plus" size={15} className="text-zinc-200 dark:text-zinc-800" />
-                  Add Project
-              </FormButton>
-            </div>
-
-            {/* projects cards */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {loadingProjects ? (
-                <SkeletonGrid count={3} />
-              ) : projects.length > 0 ? (
-                projects.map((project) => (
-                    <ProjectCard
-                      key={project.id}
-                      id={project.id}
-                      name={project.name}
-                      slug={project.slug}
-                      description={project.description}
-                      user={project.user}
-                      forms={project.forms}
-                      formsCount={project.formsCount}
-                      submissionsCount={project.submissionsCount}
-                      endpoint={project.latestFormEndpoint}
-                      created={project.created}
-                      updated={project.updated}
-                      status={project.status}
-                      onChanged={loadProjects}
-                    />
-                  
-                ))
-              ) : (
-                <div className="text-center text-zinc-500 p-5">
-                  No projects found. Please create a new project.                
-                </div>
-              )}
-
-            </div>
-          </div>
-        </div>
-
-        {/* A quick start Guide */}
-        <div className="quick-start rounded-lg p-5">
-          <div className="icon-for-boost">
-            <Icon name="Rocket" size={50} className="text-yellow-600 mb-3 animate-pulse" />
-          </div>
-          <h2 className="text-xl font-bold mb-3">Quick Start Guide</h2>
-            <p className="text-zinc-600 dark:text-zinc-300 mb-5">
-            Get started with your first project and form in just a few steps.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-5 mb-5 mt-6">
-              {/* Step 1: Create Project */}
-              <GuideCard
-              icon="FolderPlus"
-              title="Create a Project"
-              desc="Spin up a new project to modularize and manage your forms with ease."
-              // subDesc="Projects help you organize forms, submissions, and API endpoints for scalable development."
-              />
-              {/* Step 2: Add Forms */}
-              <GuideCard
-              icon="SquareCode"
-              color='pink'
-              title="Add Dynamic Forms"
-              desc="Design and deploy robust forms inside your project."
-              // subDesc="Leverage our intuitive builder to create forms that capture exactly the data you need, ready for instant integration."
-              />
-              {/* Step 3: Integrate API */}
-              <GuideCard
-              icon="Code2"
-              color='orange'
-              title="Integrate with Auto-Generated API"
-              desc="Plug your forms into any frontend using our RESTful API endpoints."
-              // subDesc="Copy-paste the endpoint into your codebase and start collecting submissions in real-time, with developer-friendly docs and code samples."
-              />
-              {/* Step 4: Real-Time Email Notifications */}
-              <GuideCard
-              icon="BellDot"
-              color='green'
-              title="Collect Beautiful Email Notifications"
-              desc="Receive instant, customizable email alerts for every new submission."
-              // subDesc="Stay in the loop with actionable, well-designed notifications that keep your workflow efficient and responsive."
-              />
-            </div>
-          <div className='items-start justify-start flex'>
-            <LinkButton href='/developer/forms' variant='secondary'>
-              <Icon name="Rocket" size={15} className="text-zinc-400 dark:text-zinc-700" />
-              Quick Start
-            </LinkButton>
-          </div>
-        </div>
-
+      <section className="dashboard min-w-0 rounded-3xl bg-white p-5 text-zinc-900 dark:bg-black dark:text-zinc-100 md:p-8">
+        <Suspense fallback={<div className="grid grid-cols-1 gap-3"><SkeletonMetricCard /><SkeletonMetricCard /></div>}>
+          <DashboardTabs tabs={tabs} />
+        </Suspense>
       </section>
     </DeveloperShell>
   );
-}
+};
 
 export default Developer;
-

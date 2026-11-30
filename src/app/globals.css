@@ -237,11 +237,13 @@ body:has(.app-viewport) main > footer {
   animation: page-enter 220ms ease-out both;
 }
 
-.analytics-rail {
+.analytics-rail,
+.dashboard-tabs {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-.analytics-rail::-webkit-scrollbar { display: none; }
+.analytics-rail::-webkit-scrollbar,
+.dashboard-tabs::-webkit-scrollbar { display: none; }
 
 .analytics-rail > div {
   opacity: 0.35;
