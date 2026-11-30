@@ -32,8 +32,7 @@ export default function LoginForm({ authError }: { authError?: string }) {
     const [form, setForm] = useState({ email: "", password: "" });
     const toast = useToast();
     const [signinLoading, setSigninLoading] = useState(false);
-    const [signedIn, setSignedIn] = useState(false);
-    const isSignedIn = signedIn || Boolean(currentUser);
+    const [linkSent, setLinkSent] = useState(false);
     const router = useRouter();
 
     // Redirect to dashboard if user is already logged in
@@ -83,32 +82,22 @@ export default function LoginForm({ authError }: { authError?: string }) {
         setSigninLoading(true);
 
         try {
-            const result = await signIn.email({
-                email: form.email.trim(),
-                password: form.password,
+            const response = await fetch("/api/auth/begin-signin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: form.email.trim(), password: form.password }),
             });
-            if (result.error) {
-                setSigninLoading(false);
-                setSignedIn(false);
-                toast.error(result.error.message || "Incorrect email or password. Please try again.");
+            if (!response.ok) {
+                toast.error("Could not send your sign-in link. Please try again.");
                 return;
             }
-            setSigninLoading(false);
-            setSignedIn(true);
-            // Redirect to the dashboard or home page after successful sign-in
-            const route = await resolveWorkspaceRoute(); // wait for DB result
-            router.push(route);
-
+            setLinkSent(true);
         }
-        catch (err) {
+        catch {
+            toast.error("An unexpected error occurred. Please try again.");
+        }
+        finally {
             setSigninLoading(false);
-            setSignedIn(false);
-            if (err instanceof Error) {
-                toast.error("Incorrect email or password. Please try again.");
-                console.info(err);
-            } else {
-                toast.error("An unexpected error occurred. Please try again.");
-            }
         }
     };
 
@@ -124,7 +113,7 @@ export default function LoginForm({ authError }: { authError?: string }) {
         <div className="app-viewport h-dvh overflow-y-auto">
             <Header />
             <section className="grid grid-cols-1 place-items-center min-h-[80vh] my-6">
-                {isSignedIn ? (
+                {linkSent ? (
                     <div className="flex items-center justify-center">
                         <div
                             role="status"
@@ -132,7 +121,7 @@ export default function LoginForm({ authError }: { authError?: string }) {
                             className="flex w-full max-w-md flex-col items-center gap-6 rounded-3xl bg-white px-5 py-12 text-center dark:bg-zinc-950 sm:px-8 sm:py-16"
                         >
                             <Image
-                                src="/Assets/forms/checked.svg"
+                                src="/Assets/mail.png"
                                 alt=""
                                 width={80}
                                 height={80}
@@ -140,13 +129,18 @@ export default function LoginForm({ authError }: { authError?: string }) {
                             />
                             <div className="grid grid-cols-1 gap-2">
                                 <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-                                    Successfully Signed In!
+                                    Check your email
                                 </h1>
                                 <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                                    Redirecting to your dashboard...
+                                    We sent a sign-in link to {form.email}. Open it to finish signing in.
                                 </p>
                             </div>
-                            <BrandLoader size={32} label="Redirecting to your dashboard" />
+                            <FormButton
+                                variant="secondary"
+                                onClick={() => setLinkSent(false)}
+                            >
+                                Use a different email
+                            </FormButton>
                         </div>
                     </div>
                 ) : (

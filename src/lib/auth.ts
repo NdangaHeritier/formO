@@ -111,6 +111,9 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
+    // Clicking the emailed link creates the session directly. This is what
+    // lets the login flow require a fresh link on every password sign-in.
+    autoSignInAfterVerification: true,
     // Better Auth 1.7 reads this from `emailVerification`, not from
     // `emailAndPassword` — the latter is silently ignored at runtime.
     async sendVerificationEmail({
@@ -123,9 +126,21 @@ export const auth = betterAuth({
       if (!emailConfigured) return;
       await sendTransactionalEmail({
         to: user.email,
-        subject: "Verify your FormO email address",
-        html: `<p>Hi ${escapeHtml(user.name || "there")},</p><p><a href="${escapeHtml(url)}">Verify your email</a></p>`,
-        text: `Verify your FormO email: ${url}`,
+        subject: "Your FormO sign-in link",
+        html: `
+          <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#18181b;">
+            <h2 style="margin:0 0 16px;">Your FormO sign-in link</h2>
+            <p>Hi ${escapeHtml(user.name || "there")},</p>
+            <p>Use the link below to finish signing in. It can only be used once and expires shortly.</p>
+            <p style="margin:24px 0;">
+              <a href="${escapeHtml(url)}" style="background:#18181b;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;">
+                Sign in to FormO
+              </a>
+            </p>
+            <p style="color:#71717a;font-size:13px;">If you did not try to sign in, you can ignore this email safely.</p>
+          </div>
+        `,
+        text: `Your FormO sign-in link: ${url}\n\nIf you did not try to sign in, you can ignore this email.`,
       });
     },
     // One welcome per newly verified account. `afterEmailVerification` also
