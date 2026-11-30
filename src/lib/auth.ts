@@ -4,6 +4,8 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { isTransactionalEmailConfigured, sendTransactionalEmail } from "./mailer";
+import { escapeHtml, sendNewLoginEmail, sendWelcomeEmail } from "./auth-emails";
+import { isNewLogin, shouldSendWelcomeOnVerification } from "./auth-email-policy";
 import { prisma } from "./prisma";
 import { getServerEnv } from "./env";
 import { rejectSocialSignIn } from "@/server/auth/social-signin";
@@ -43,15 +45,6 @@ function socialProviders(): SocialProviderConfig {
   return providers;
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 function slugifyWorkspace(name: string): string {
   const base = name
     .toLowerCase()
@@ -80,21 +73,6 @@ export const auth = betterAuth({
     // without an SMTP sink.
     // Only enforce verification when we can actually deliver the email.
     requireEmailVerification: process.env.NODE_ENV === "production" && emailConfigured,
-    async sendVerificationEmail({
-      user,
-      url,
-    }: {
-      user: { name?: string | null; email: string };
-      url: string;
-    }) {
-      if (!emailConfigured) return;
-      await sendTransactionalEmail({
-        to: user.email,
-        subject: "Verify your FormO email address",
-        html: `<p>Hi ${escapeHtml(user.name || "there")},</p><p><a href="${escapeHtml(url)}">Verify your email</a></p>`,
-        text: `Verify your FormO email: ${url}`,
-      });
-    },
     async sendResetPassword({ user, url }) {
       if (!emailConfigured) return;
       const safeName = escapeHtml(user.name || "there");
@@ -130,6 +108,39 @@ export const auth = betterAuth({
         }
         throw error;
       }
+    },
+  },
+  emailVerification: {
+    // Better Auth 1.7 reads this from `emailVerification`, not from
+    // `emailAndPassword` — the latter is silently ignored at runtime.
+    async sendVerificationEmail({
+      user,
+      url,
+    }: {
+      user: { name?: string | null; email: string };
+      url: string;
+    }) {
+      if (!emailConfigured) return;
+      await sendTransactionalEmail({
+        to: user.email,
+        subject: "Verify your FormO email address",
+        html: `<p>Hi ${escapeHtml(user.name || "there")},</p><p><a href="${escapeHtml(url)}">Verify your email</a></p>`,
+        text: `Verify your FormO email: ${url}`,
+      });
+    },
+    // One welcome per newly verified account. `afterEmailVerification` also
+    // runs when an already-verified user changes address, so require that the
+    // account has no sessions yet — that only happens on a fresh signup.
+    afterEmailVerification: async (user: {
+      id?: string;
+      email?: string;
+      name?: string | null;
+      emailVerified?: boolean;
+    }) => {
+      if (!emailConfigured || !user.id || !user.email) return;
+      const sessionCount = await prisma.session.count({ where: { userId: user.id } });
+      if (!shouldSendWelcomeOnVerification(Boolean(user.emailVerified), sessionCount > 0)) return;
+      await sendWelcomeEmail(user.email, user.name);
     },
   },
   user: {
@@ -214,6 +225,33 @@ export const auth = betterAuth({
               activeOrganizationId: membership.organizationId,
             },
           };
+        },
+        // Alert only for a genuinely new device/network, never on the first
+        // session (that would collide with the welcome email) or on a repeat
+        // login from an identity we have already seen.
+        after: async (session) => {
+          if (!emailConfigured) return;
+          const [user, priorSessions] = await Promise.all([
+            prisma.user.findUnique({
+              where: { id: session.userId },
+              select: { email: true, name: true },
+            }),
+            prisma.session.findMany({
+              where: {
+                userId: session.userId,
+                ...(session.id ? { id: { not: session.id } } : {}),
+              },
+              select: { ipAddress: true, userAgent: true },
+            }),
+          ]);
+          if (!user || !isNewLogin(session, priorSessions)) return;
+          await sendNewLoginEmail({
+            to: user.email,
+            name: user.name,
+            ipAddress: session.ipAddress,
+            userAgent: session.userAgent,
+            occurredAt: session.createdAt ? new Date(session.createdAt) : new Date(),
+          });
         },
       },
     },
