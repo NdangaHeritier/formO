@@ -70,10 +70,8 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
-    // Verification is mandatory in production; local development stays usable
-    // without an SMTP sink.
-    // Only enforce verification when we can actually deliver the email.
-    requireEmailVerification: process.env.NODE_ENV === "production" && emailConfigured,
+    // Password sign-in is direct: matching credentials create a session
+    // immediately. Verification email remains configured but is not required.
     async sendResetPassword({ user, url }) {
       if (!emailConfigured) return;
       const safeName = escapeHtml(user.name || "there");
@@ -112,9 +110,6 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    // Clicking the emailed link creates the session directly. This is what
-    // lets the login flow require a fresh link on every password sign-in.
-    autoSignInAfterVerification: true,
     // Better Auth 1.7 reads this from `emailVerification`, not from
     // `emailAndPassword` — the latter is silently ignored at runtime.
     async sendVerificationEmail({

@@ -32,7 +32,6 @@ export default function LoginForm({ authError }: { authError?: string }) {
     const [form, setForm] = useState({ email: "", password: "" });
     const toast = useToast();
     const [signinLoading, setSigninLoading] = useState(false);
-    const [linkSent, setLinkSent] = useState(false);
     const router = useRouter();
 
     // Redirect to dashboard if user is already logged in
@@ -82,16 +81,16 @@ export default function LoginForm({ authError }: { authError?: string }) {
         setSigninLoading(true);
 
         try {
-            const response = await fetch("/api/auth/begin-signin", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: form.email.trim(), password: form.password }),
+            const result = await signIn.email({
+                email: form.email.trim(),
+                password: form.password,
             });
-            if (!response.ok) {
-                toast.error("Could not send your sign-in link. Please try again.");
+            if (result.error) {
+                toast.error(result.error.message || "Incorrect email or password. Please try again.");
                 return;
             }
-            setLinkSent(true);
+            const route = await resolveWorkspaceRoute();
+            router.push(route);
         }
         catch {
             toast.error("An unexpected error occurred. Please try again.");
@@ -113,37 +112,6 @@ export default function LoginForm({ authError }: { authError?: string }) {
         <div className="app-viewport h-dvh overflow-y-auto">
             <Header />
             <section className="grid grid-cols-1 place-items-center min-h-[80vh] my-6">
-                {linkSent ? (
-                    <div className="flex items-center justify-center">
-                        <div
-                            role="status"
-                            aria-live="polite"
-                            className="flex w-full max-w-md flex-col items-center gap-6 rounded-3xl bg-white px-5 py-12 text-center dark:bg-zinc-950 sm:px-8 sm:py-16"
-                        >
-                            <Image
-                                src="/Assets/mail.png"
-                                alt=""
-                                width={80}
-                                height={80}
-                                priority
-                            />
-                            <div className="grid grid-cols-1 gap-2">
-                                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
-                                    Check your email
-                                </h1>
-                                <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                                    We sent a sign-in link to {form.email}. Open it to finish signing in.
-                                </p>
-                            </div>
-                            <FormButton
-                                variant="secondary"
-                                onClick={() => setLinkSent(false)}
-                            >
-                                Use a different email
-                            </FormButton>
-                        </div>
-                    </div>
-                ) : (
                     <div className="w-full max-w-md border-none overflow-hidden bg-white flex-col dark:bg-zinc-950 gap-5 p-5 sm:p-8 rounded-3xl">
                         <div className="w-full flex p-5 items-start justify-start border-b-zinc-200 dark:border-b-zinc-700 gap-4">
                             <div className="">
@@ -281,7 +249,6 @@ export default function LoginForm({ authError }: { authError?: string }) {
                             By signing in, you agree to our <Link href="/terms" className="text-zinc-700 dark:text-gray-300 hover:underline">Terms of Service</Link> and <Link href="/privacy" className="text-zinc-700 dark:text-gray-300 hover:underline">Privacy Policy</Link>.
                         </div>
                     </div>
-                )}
             </section>
         </div>
     );
