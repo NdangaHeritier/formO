@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { resolveLandingRoute } from "@/lib/landing-route";
 import { interestSchema } from "@/lib/validation/auth";
 import { jsonErrorResponse, requireActiveWorkspace, requireUser , validationErrorResponse} from "@/server/auth/authorization";
 
@@ -12,6 +13,7 @@ export async function GET() {
         id: workspace.user.id,
         name: workspace.user.name,
         email: workspace.user.email,
+        role: workspace.user.role,
         interest: workspace.user.interest,
         onboarding: workspace.user.onboarding ?? null,
       },
@@ -59,15 +61,21 @@ export async function PATCH(request: NextRequest) {
       },
       select: {
         id: true,
+        role: true,
         interest: true,
         onboarding: true,
       },
     });
 
-    const redirectTo = updated.interest === "non_developer" ? "/non-dev" : "/developer";
+    const redirectTo = resolveLandingRoute(updated);
 
     return NextResponse.json({
-      user: { id: updated.id, interest: updated.interest, onboarding: updated.onboarding ?? null },
+      user: {
+        id: updated.id,
+        role: updated.role,
+        interest: updated.interest,
+        onboarding: updated.onboarding ?? null,
+      },
       redirectTo,
     });
   } catch (error) {

@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react';
 
 import { useSession } from "@/lib/auth-client";
+import { resolveLandingRoute } from "@/lib/landing-route";
 import PrivateRouter from '@/components/Global/privateRouter';
 import { useRouter } from 'next/navigation'
 import BrandLoader from '@/components/Global/BrandLoader';
@@ -24,15 +25,8 @@ export default function Dashboard() {
                 router.push("/signup/select-interest");
                 return;
             }
-            const json = (await res.json()) as { user?: { interest?: string } };
-            const interest = json.user?.interest;
-            if (interest === "developer") {
-                router.push("/developer");
-            } else if (interest === "non_developer" || interest === "non-developer") {
-                router.push("/non-dev");
-            } else {
-                router.push("/signup/select-interest");
-            }
+            const json = (await res.json()) as { user?: { role?: string; interest?: string } };
+            router.push(resolveLandingRoute(json.user ?? {}));
         };
         fetchUserPreferences();
     }, [isPending, currentUser, router]);

@@ -8,6 +8,7 @@ import FormButton from "@/components/Global/FormButton";
 import { InputField } from "@/components/Global/InputField";
 import Header from "@/components/Header";
 import { signIn, useSession } from "@/lib/auth-client";
+import { resolveLandingRoute } from "@/lib/landing-route";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,10 +18,8 @@ async function resolveWorkspaceRoute(): Promise<string> {
     try {
         const res = await fetch("/api/auth/workspace");
         if (!res.ok) return "/dashboard";
-        const data = (await res.json()) as { user?: { interest?: string } };
-        if (data.user?.interest === "developer") return "/developer";
-        if (data.user?.interest === "non_developer") return "/non-dev";
-        return "/signup/select-interest";
+        const data = (await res.json()) as { user?: { role?: string; interest?: string } };
+        return resolveLandingRoute(data.user ?? {});
     } catch {
         return "/dashboard";
     }
