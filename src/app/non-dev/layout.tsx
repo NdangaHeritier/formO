@@ -13,12 +13,17 @@ export default async function NonDevLayout({
   if (!workspace) redirect("/login");
 
   if (workspace.user.interest !== "non_developer") {
+    const isPlatformAdmin = workspace.user.role === "admin";
     return (
       <ForbiddenView
         title="Workspace view unavailable"
-        message="Your account was set up for the developer dashboard. The non-developer workspace is not available to this account."
-        href="/developer"
-        linkLabel="Go to the developer dashboard"
+        message={
+          isPlatformAdmin
+            ? "Platform admins use the separate admin dashboard. The non-developer workspace is not available to this account."
+            : "Your account was set up for the developer dashboard. The non-developer workspace is not available to this account."
+        }
+        href={isPlatformAdmin ? "/admin" : "/developer"}
+        linkLabel={isPlatformAdmin ? "Go to admin dashboard" : "Go to the developer dashboard"}
       />
     );
   }
