@@ -12,6 +12,7 @@ import NewDeveloperForm from '@/components/Developer/Modals/Forms/NewDeveloper';
 import LinkButton from '@/components/Global/LinkButton';
 
 import AnalyticsGroup from '@/components/Developer/AnalyticsGroup';
+import AnalyticsCharts from '@/components/Charts/AnalyticsCharts';
 import DeveloperHomeOverview from '@/components/Developer/DeveloperHomeOverview';
 import { SkeletonGrid } from '@/components/Global/Skeleton';
   
@@ -51,6 +52,9 @@ const Developer= () => {
       <section className="dashboard bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 p-5 md:p-8 grid grid-cols-1 gap-y-10 rounded-3xl">
         {/* Analytics section */}
         <AnalyticsGroup />
+
+        {/* Charts */}
+        <AnalyticsCharts scope="workspace" />
 
         {/* Operations overview */}
         <DeveloperHomeOverview />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Icon, type LucideIconName } from "@/components/Global/Icon";
 import { useToast } from "@/components/Global/Toast";
 import { relativeTime } from "@/lib/format";
+import AnalyticsRail from "@/components/Charts/AnalyticsRail";
 
 type Overview = {
   attention: {
@@ -72,7 +73,7 @@ export default function DeveloperHomeOverview() {
     : [];
 
   return (
-    <div className="grid grid-cols-1 gap-5">
+    <AnalyticsRail columns={1} label="Overview cards">
       <section className="rounded-3xl border border-zinc-100 bg-white p-5 dark:border-zinc-900 dark:bg-zinc-950 sm:p-6">
         <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Needs attention</h2>
         {loading ? (
@@ -143,6 +144,6 @@ export default function DeveloperHomeOverview() {
           </Link>
         ))}
       </section>
-    </div>
+    </AnalyticsRail>
   );
 }

@@ -1,6 +1,7 @@
 // components/Global/Icon.tsx
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
   ArrowUpRight,
@@ -120,6 +121,7 @@ function createBrandIcon(paths: React.ReactNode): LucideIcon {
 
 const ICON_MAP = {
   Activity,
+  ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
   ArrowUpRight,

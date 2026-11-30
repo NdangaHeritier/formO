@@ -10,6 +10,7 @@ import { Icon } from "@/components/Global/Icon";
 import { SkeletonLine, SkeletonListRows, SkeletonMetricCard } from "@/components/Global/Skeleton";
 import { useToast } from "@/components/Global/Toast";
 import { relativeTime } from "@/lib/format";
+import AnalyticsCharts from "@/components/Charts/AnalyticsCharts";
 import type { ProjectType } from "@/types/Project";
 
 const submissionStatusClass = (status: string) =>
@@ -160,6 +161,8 @@ export default function ProjectPage() {
           </>
         ) : (
           <>
+            <AnalyticsCharts scope="project" slug={String(slug ?? "")} />
+
             <section className="grid grid-cols-1 gap-4 rounded-card bg-white p-5 dark:bg-zinc-950 sm:p-6">
               <div className="grid grid-cols-1 gap-1">
                 <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">

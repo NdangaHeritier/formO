@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { AnalyticType } from "@/types/Project";
 import { AnalyticCard } from "./AnalyticCard";
 import { SkeletonMetricCard } from "@/components/Global/Skeleton";
+import AnalyticsRail from "@/components/Charts/AnalyticsRail";
 
 type AnalyticsResponse = {
   projects: { total: number; thisMonth: number; lastMonth: number; changeRate: number | null };
@@ -68,16 +69,16 @@ export default function AnalyticsGroup() {
 
   if (loading) {
     return (
-      <div className="analytics grid grid-cols-1 gap-5 py-3 sm:grid-cols-2 lg:grid-cols-3">
+      <AnalyticsRail columns={3} label="Overview metrics loading">
         {Array.from({ length: 3 }, (_, index) => (
           <SkeletonMetricCard key={index} />
         ))}
-      </div>
+      </AnalyticsRail>
     );
   }
 
   return (
-    <div className="analytics grid grid-cols-1 gap-5 py-3 sm:grid-cols-2 lg:grid-cols-3">
+    <AnalyticsRail columns={3} label="Overview metrics">
       {analyticsList.map((analytic, index) => (
         <AnalyticCard
           key={index}
@@ -87,6 +88,6 @@ export default function AnalyticsGroup() {
           data={analytic.data}
         />
       ))}
-    </div>
+    </AnalyticsRail>
   );
 }
