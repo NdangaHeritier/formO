@@ -14,6 +14,9 @@ colors:
   text-muted-light: "#52525b"
   text-muted-dark: "#a1a1aa"
   accent: "#ca8a04"
+  brand-gold-deep: "#6f5b33"
+  brand-gold: "#7a6540"
+  brand-gold-light: "#8a7448"
   danger: "#dc2626"
   danger-tint: "#fef2f2"
   success: "#16a34a"
@@ -120,6 +123,10 @@ A neutral-first system: zinc carries almost everything, amber marks identity, re
 - **Border** (`#e4e4e7` zinc-200 light / `#27272a` zinc-800 dark): 1px separators and control outlines.
 - **Primary Text** (`#18181b` zinc-900 light / `#f4f4f5` zinc-100 dark).
 - **Muted Text** (`#52525b` zinc-600 light / `#a1a1aa` zinc-400 dark): descriptions, secondary copy, placeholders.
+
+### Brand gold (404 numerals only)
+Sampled from `public/Assets/formo-coloured.png` and deepened so large text clears 3:1 on both canvases.
+- **Deep** (`#6f5b33`), **Base** (`#7a6540`), **Light** (`#8a7448`): the only tones in the `/not-found` numeral sweep. Not a fill, badge, or accent elsewhere.
 
 ### Consequence
 - **Danger** (`#dc2626` red-600 on `red-500/10` with a `red-500/30` border): destructive actions only.
