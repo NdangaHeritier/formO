@@ -20,7 +20,8 @@ type SessionView = {
 };
 
 type AuthResult = { error?: { message?: string } | null };
-type Tab = "profile" | "security" | "sessions";
+type Tab = "profile" | "security" | "sessions" | "notifications";
+type Preferences = { newsletterSubscribed: boolean; timezone: string };
 
 const errorMessage = (result: AuthResult | null | undefined, fallback: string) =>
   result?.error?.message ?? fallback;
@@ -29,7 +30,29 @@ const TABS: Array<{ key: Tab; label: string }> = [
   { key: "profile", label: "Profile" },
   { key: "security", label: "Security" },
   { key: "sessions", label: "Sessions" },
+  { key: "notifications", label: "Notifications" },
 ];
+
+const FALLBACK_TIMEZONES = [
+  "UTC",
+  "Africa/Johannesburg",
+  "America/Chicago",
+  "America/Los_Angeles",
+  "America/New_York",
+  "Asia/Kolkata",
+  "Asia/Singapore",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+  "Europe/Berlin",
+  "Europe/London",
+  "Pacific/Auckland",
+];
+
+const TIMEZONES = (() => {
+  const intl = Intl as typeof Intl & { supportedValuesOf?: (key: "timeZone") => string[] };
+  const supported = typeof intl.supportedValuesOf === "function" ? intl.supportedValuesOf("timeZone") : [];
+  return Array.from(new Set(supported.length > 0 ? ["UTC", ...supported] : FALLBACK_TIMEZONES));
+})();
 
 function when(value: string | Date) {
   return new Date(value).toLocaleString();
@@ -59,6 +82,8 @@ export default function AccountSettings({ Shell }: { Shell: React.ComponentType<
   const [newPassword, setNewPassword] = useState("");
   const [newEmail, setNewEmail] = useState<string | null>(null);
   const [sessions, setSessions] = useState<SessionView[]>([]);
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [timezone, setTimezone] = useState("UTC");
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -76,9 +101,22 @@ export default function AccountSettings({ Shell }: { Shell: React.ComponentType<
       .catch(() => toast.error("Could not load sessions."));
   }, [toast]);
 
+  const loadPreferences = useCallback(() => {
+    fetch("/api/account/preferences")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load preferences");
+        const data = (await response.json()) as Preferences;
+        setNewsletterSubscribed(Boolean(data.newsletterSubscribed));
+        setTimezone(data.timezone || "UTC");
+      })
+      .catch(() => toast.error("Could not load notification preferences."));
+  }, [toast]);
+
   useEffect(() => {
-    if (session) loadSessions();
-  }, [session, loadSessions]);
+    if (!session) return;
+    loadSessions();
+    loadPreferences();
+  }, [session, loadSessions, loadPreferences]);
 
   const profileName = name ?? session?.user?.name ?? "";
   const avatarSrc = image ?? session?.user?.image ?? "";
@@ -159,6 +197,30 @@ export default function AccountSettings({ Shell }: { Shell: React.ComponentType<
       toast.success("Check your inbox to confirm the new email address.");
     } catch {
       toast.error("Could not change email.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const savePreferences = async () => {
+    setBusy("notifications");
+    try {
+      const response = await fetch("/api/account/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newsletterSubscribed, timezone }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        toast.error(body?.error ?? "Could not save notification preferences.");
+        return;
+      }
+      const updated = (await response.json()) as Preferences;
+      setNewsletterSubscribed(Boolean(updated.newsletterSubscribed));
+      setTimezone(updated.timezone || "UTC");
+      toast.success("Notification preferences saved.");
+    } catch {
+      toast.error("Could not save notification preferences.");
     } finally {
       setBusy(null);
     }
@@ -333,6 +395,54 @@ export default function AccountSettings({ Shell }: { Shell: React.ComponentType<
                   ))}
                 </ul>
               )}
+            </>
+          )}
+
+          {tab === "notifications" && (
+            <>
+              <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Notifications</h2>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+                <input
+                  type="checkbox"
+                  checked={newsletterSubscribed}
+                  onChange={(event) => setNewsletterSubscribed(event.target.checked)}
+                  aria-label="Product newsletter"
+                  className="mt-0.5 h-4 w-4 cursor-pointer accent-zinc-900 focus:ring-3 focus:ring-zinc-300/40 dark:accent-zinc-100 dark:focus:ring-zinc-600/40"
+                />
+                <span className="grid grid-cols-1 gap-0.5">
+                  <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Product newsletter</span>
+                  <span className="text-sm text-zinc-500 dark:text-zinc-400">
+                    Occasional product updates and release notes from FormO. You can unsubscribe at any time.
+                  </span>
+                </span>
+              </label>
+              <div className="grid grid-cols-1 gap-2">
+                <label htmlFor="account-timezone" className="text-zinc-900 dark:text-zinc-100 font-semibold">
+                  Timezone
+                </label>
+                <select
+                  id="account-timezone"
+                  value={timezone}
+                  onChange={(event) => setTimezone(event.target.value)}
+                  className="border border-zinc-200 bg-zinc-100/80 dark:border-zinc-800 dark:bg-zinc-900/50 text-zinc-800 dark:text-zinc-200 py-2 px-4 rounded-xl w-full outline-0 focus:border-zinc-900 focus:ring-zinc-600/40 dark:focus:border-zinc-100 focus:ring-3 dark:focus:ring-zinc-300/40"
+                >
+                  {(timezone && !TIMEZONES.includes(timezone) ? [timezone, ...TIMEZONES] : TIMEZONES).map(
+                    (zone) => (
+                      <option key={zone} value={zone}>
+                        {zone}
+                      </option>
+                    )
+                  )}
+                </select>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  Used to deliver scheduled summaries in your local time.
+                </p>
+              </div>
+              <div>
+                <FormButton variant="primary" disabled={busy !== null} onClick={savePreferences}>
+                  <Busy active={busy === "notifications"} label="Save preferences" busyLabel="Saving…" />
+                </FormButton>
+              </div>
             </>
           )}
         </div>

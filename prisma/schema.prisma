@@ -81,19 +81,44 @@ enum MessageStatus {
   @@map("message_status")
 }
 
+/// Distinguishes workspace broadcasts from system-sent product email
+/// (newsletter, digest). System messages have no owning organization.
+enum MessageKind {
+  workspace
+  system
+
+  @@map("message_kind")
+}
+
+/// Why an address must never receive another outbound email.
+enum SuppressionReason {
+  unsubscribed
+  bounced
+  complained
+
+  @@map("suppression_reason")
+}
+
 model User {
-  id            String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  name          String
-  email         String       @unique
-  emailVerified Boolean      @default(false) @map("email_verified")
-  image         String?
-  interest      UserInterest @default(developer)
+  id                     String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name                   String
+  email                  String       @unique
+  emailVerified          Boolean      @default(false) @map("email_verified")
+  image                  String?
+  interest               UserInterest @default(developer)
   /// Stable keys for onboarding answers (role, goals, teamSize). Routing still
   /// uses `interest`; this is only used to tailor the experience later.
-  onboarding    Json?        @map("onboarding") @db.JsonB
-  role          String       @default("user")
-  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  onboarding             Json?        @map("onboarding") @db.JsonB
+  role                   String       @default("user")
+  /// The product newsletter is strictly opt-in — never inferred from
+  /// `interest` or onboarding answers. The timestamp records when the user
+  /// explicitly subscribed.
+  newsletterSubscribed   Boolean      @default(false) @map("newsletter_subscribed")
+  newsletterSubscribedAt DateTime?    @map("newsletter_subscribed_at") @db.Timestamptz(6)
+  /// IANA timezone used to compute the user's local 9:00 AM digest window.
+  timezone               String       @default("UTC")
+  createdAt              DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   sessions                Session[]
   accounts                Account[]
@@ -102,6 +127,7 @@ model User {
   createdProjects         Project[]         @relation("ProjectCreator")
   createdApiKeys          ApiKey[]          @relation("ApiKeyCreator")
   createdOutboundMessages OutboundMessage[] @relation("OutboundMessageCreator")
+  systemMessages          OutboundMessage[] @relation("SystemMessageRecipient")
   auditLogs               AuditLog[]        @relation("AuditActor")
 
   @@map("users")
@@ -178,6 +204,7 @@ model Organization {
   contacts         Contact[]
   contactLists     ContactList[]
   outboundMessages OutboundMessage[]
+  messageSchedules MessageSchedule[]
   apiKeys          ApiKey[]
   auditLogs        AuditLog[]
 
@@ -276,9 +303,10 @@ model EmailTemplate {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  forms        ProjectForm[]
-  messages     OutboundMessage[]
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  forms            ProjectForm[]
+  messages         OutboundMessage[]
+  messageSchedules MessageSchedule[]
 
   @@index([organizationId], map: "email_templates_org_idx")
   @@map("email_templates")
@@ -335,31 +363,81 @@ model ContactListMember {
   @@map("contact_list_members")
 }
 
-/// Root of a user-initiated broadcast. Recipients live as email_deliveries rows,
-/// which keeps the single delivery pipeline and worker.
+/// Root of a broadcast or a system-sent message. Recipients live as
+/// email_deliveries rows, which keeps the single delivery pipeline and worker.
+/// System messages (newsletter/digest) have no organization; workspace
+/// broadcasts keep theirs and are cascaded with it.
 model OutboundMessage {
-  id             String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  organizationId String        @map("organization_id") @db.Uuid
-  createdById    String?       @map("created_by_id") @db.Uuid
-  templateId     String?       @map("template_id") @db.Uuid
-  name           String
-  subject        String
-  htmlBody       String        @map("html_body") @db.Text
-  textBody       String?       @map("text_body") @db.Text
-  status         MessageStatus @default(queued)
-  scheduledAt    DateTime?     @map("scheduled_at") @db.Timestamptz(6)
-  sentAt         DateTime?     @map("sent_at") @db.Timestamptz(6)
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id              String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId  String?       @map("organization_id") @db.Uuid
+  createdById     String?       @map("created_by_id") @db.Uuid
+  kind            MessageKind   @default(workspace)
+  recipientUserId String?       @map("recipient_user_id") @db.Uuid
+  templateId      String?       @map("template_id") @db.Uuid
+  /// Stable idempotency key so a re-driven cron run cannot re-queue a send.
+  dedupeKey       String?       @unique @map("dedupe_key")
+  /// User's local calendar date (YYYY-MM-DD) at enqueue time, for digest dedupe.
+  localDate       String?       @map("local_date")
+  name            String
+  subject         String
+  htmlBody        String        @map("html_body") @db.Text
+  textBody        String?       @map("text_body") @db.Text
+  status          MessageStatus @default(queued)
+  scheduledAt     DateTime?     @map("scheduled_at") @db.Timestamptz(6)
+  sentAt          DateTime?     @map("sent_at") @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User?              @relation("OutboundMessageCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  template     EmailTemplate?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  deliveries   EmailDeliveryLog[]
+  organization  Organization?      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy     User?              @relation("OutboundMessageCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  recipientUser User?              @relation("SystemMessageRecipient", fields: [recipientUserId], references: [id], onDelete: SetNull)
+  template      EmailTemplate?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  deliveries    EmailDeliveryLog[]
 
   @@index([organizationId, createdAt(sort: Desc)], map: "outbound_messages_org_created_idx")
   @@index([status, scheduledAt], map: "outbound_messages_status_scheduled_idx")
+  @@index([kind, status], map: "outbound_messages_kind_status_idx")
   @@map("outbound_messages")
+}
+
+/// An address that must never receive outbound email again, regardless of
+/// workspace or message kind. Checked before every enqueue/send.
+model Suppression {
+  id        String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email     String            @unique @db.Citext
+  reason    SuppressionReason
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("suppressions")
+}
+
+/// A workspace's recurring newsletter slot. The external cron reads enabled
+/// rows whose next_run_at is due, enqueues an OutboundMessage per audience,
+/// then advances next_run_at / lastRunAt locally in the schedule's timezone.
+model MessageSchedule {
+  id             String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  name           String
+  timezone       String    @default("UTC")
+  hour           Int
+  minute         Int
+  templateId     String?   @map("template_id") @db.Uuid
+  subject        String
+  htmlBody       String    @map("html_body") @db.Text
+  textBody       String?   @map("text_body") @db.Text
+  /// UUID strings of ContactList ids the newsletter is sent to.
+  listIds        String[]  @default([]) @map("list_ids") @db.Uuid
+  enabled        Boolean   @default(true)
+  nextRunAt      DateTime? @map("next_run_at") @db.Timestamptz(6)
+  lastRunAt      DateTime? @map("last_run_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template     EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, enabled, nextRunAt], map: "message_schedules_org_enabled_next_idx")
+  @@map("message_schedules")
 }
 
 model ProjectForm {

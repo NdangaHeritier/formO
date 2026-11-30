@@ -449,8 +449,32 @@ export async function runDeliveryBatch(options?: {
             result.failed += 1;
             continue;
           }
-          // Broadcasts have no form-level sender: workspace default → env.
-          sender = selectDeliverySender(null, message.organization.smtpConfigs[0]);
+          // Workspace broadcasts use their org default; system newsletters and
+          // digests have no org and fall straight back to global SMTP.
+          const suppression = await prisma.suppression.findUnique({
+            where: { email: row.recipient_email.toLowerCase() },
+            select: { id: true },
+          });
+          if (suppression) {
+            await prisma.emailDeliveryLog.update({
+              where: {
+                id_createdAt: { id: row.id, createdAt: row.created_at },
+              },
+              data: {
+                status: "failed",
+                errorMessage: "Recipient is suppressed",
+                nextRetryAt: new Date(),
+              },
+            });
+            // A suppressed row is terminal: roll up the parent so the broadcast
+            // is not left stuck in queued/sending when this is the last sibling.
+            await rollUpMessage(row.message_id);
+            result.failed += 1;
+            continue;
+          }
+          sender = message.organization
+            ? selectDeliverySender(null, message.organization.smtpConfigs[0])
+            : selectDeliverySender(null, null);
           await prisma.outboundMessage.updateMany({
             where: { id: row.message_id, status: "queued" },
             data: { status: "sending" },
