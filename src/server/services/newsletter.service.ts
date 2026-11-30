@@ -1,4 +1,5 @@
 import { Prisma, type NewsletterIssue, type NewsletterIssueStatus } from "@/generated/prisma/client";
+import { getAppUrl } from "@/lib/app-url";
 import { HttpError } from "@/server/auth/authorization";
 import {
   dedupeKey,
@@ -26,7 +27,7 @@ export type AudienceFilter = {
 };
 
 function appOrigin(): string {
-  return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
+  return getAppUrl();
 }
 
 function escapeHtml(value: string): string {

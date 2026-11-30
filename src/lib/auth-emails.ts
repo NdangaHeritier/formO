@@ -1,5 +1,5 @@
 import { describeUserAgent } from "./auth-email-policy";
-import { getServerEnv } from "./env";
+import { getAppUrl } from "./app-url";
 import { sendTransactionalEmail } from "./mailer";
 
 /**
@@ -18,7 +18,7 @@ export function escapeHtml(value: string): string {
 }
 
 function appUrl(): string {
-  return getServerEnv().BETTER_AUTH_URL.replace(/\/+$/, "");
+  return getAppUrl();
 }
 
 function shell(title: string, body: string): string {

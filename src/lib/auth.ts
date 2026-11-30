@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { isTransactionalEmailConfigured, sendTransactionalEmail } from "./mailer";
+import { getAppUrl } from "./app-url";
 import { escapeHtml, sendNewLoginEmail, sendWelcomeEmail } from "./auth-emails";
 import { isNewLogin, shouldSendWelcomeOnVerification } from "./auth-email-policy";
 import { prisma } from "./prisma";
@@ -16,7 +17,7 @@ function trustedOrigins(): string[] {
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  return [...new Set([env.BETTER_AUTH_URL, ...extra])];
+  return [...new Set([getAppUrl(), ...extra])];
 }
 
 type SocialProviderConfig = {
@@ -62,7 +63,7 @@ export const auth = betterAuth({
     provider: "postgresql",
   }),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  baseURL: getAppUrl(),
   socialProviders: socialProviders(),
   trustedOrigins: trustedOrigins(),
   emailAndPassword: {
