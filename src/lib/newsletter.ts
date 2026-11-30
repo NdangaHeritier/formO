@@ -110,6 +110,20 @@ export function isDueAtLocal(now: Date, timezone: string, hour = 9, minute = 0):
   return partValue(parts, "hour") === hour && partValue(parts, "minute") === minute;
 }
 
+/**
+ * True when the local wall-clock hour matches, regardless of minute.
+ *
+ * The external scheduler may tick at any cadence, so due detection uses the
+ * whole 9 AM hour and relies on the per-day dedupe key to avoid duplicates.
+ * This also means an hourly cron reaches every timezone, including :30 offsets.
+ */
+export function isWithinLocalHour(now: Date, timezone: string, hour = 9): boolean {
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return false;
+  const parts = localParts(now, timezone, { hour: "2-digit", hourCycle: "h23" });
+  if (!parts) return false;
+  return partValue(parts, "hour") === hour;
+}
+
 /** Calendar date in the given timezone, safe for per-day dedupe keys. */
 export function localDateKey(now: Date, timezone: string): string {
   const parts = localParts(now, timezone, {

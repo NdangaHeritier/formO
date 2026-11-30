@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import NonDevShell from "@/components/Non-Developer/NonDevShell";
 import Layout from "@/components/Developer/Modals/Layout";
@@ -201,9 +202,18 @@ export default function ComposePage() {
     <NonDevShell>
       <section className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5">
         <div className="grid grid-cols-1 gap-1">
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Compose message</h1>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">Compose message</h1>
+            <Link
+              href="/non-dev/schedules"
+              className="rounded-xl border border-zinc-200 px-3 py-1.5 text-sm font-semibold text-zinc-700 outline-none hover:bg-zinc-100 focus-visible:ring-3 focus-visible:ring-zinc-300/50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            >
+              Scheduled newsletters
+            </Link>
+          </div>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Write a message, pick a template and choose who should receive it.
+            Write a message, pick a template and choose who should receive it. To send it every day
+            at a fixed local time, use a scheduled newsletter instead.
           </p>
         </div>
 

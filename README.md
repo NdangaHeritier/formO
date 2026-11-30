@@ -92,9 +92,11 @@ Register the exact OAuth callbacks `{BETTER_AUTH_URL}/api/auth/callback/google` 
 
 `vercel.json` schedules `/api/cron/maintenance` at 03:00 UTC and `/api/cron/deliver` at 04:00 UTC. Vercel Hobby allows at most daily schedules; use an external scheduler for a shorter delivery cadence. Both routes require `Authorization: Bearer $CRON_SECRET`.
 
-Run `npx prisma migrate deploy` (with `DATABASE_URL_UNPOOLED`) before deploying the non-dev code. Migrations `0007_non_dev_audience` (contacts, lists, outbound messages) and `0008_user_onboarding` (`User.onboarding` JSON) exist locally but are **not applied to production yet** — apply both before the non-dev routes and APIs go live.
+Run `npx prisma migrate deploy` (with `DATABASE_URL_UNPOOLED`) before deploying code that depends on new columns. Migrations `0007_non_dev_audience` and `0008_user_onboarding` are already applied in production. Migrations `0009_newsletter_foundation` (opt-in, timezone, suppressions, system messages, schedules) and `0010_newsletter_issues` (platform newsletter issues) are pending — apply both before using `/admin/newsletter`, `/non-dev/schedules` or `/api/cron/digest`.
 
-See [docs/deployment.md](docs/deployment.md), [docs/email-pipeline.md](docs/email-pipeline.md), [docs/email-delivery-ownership.md](docs/email-delivery-ownership.md) and [docs/scheduling.md](docs/scheduling.md) for details.
+Newsletter, digest and scheduled-send enqueueing is done by an **external** cron-job.org job calling `POST /api/cron/digest`; it is deliberately not a Vercel Cron entry. The existing `/api/cron/deliver` worker still sends every email. See [docs/newsletter.md](docs/newsletter.md) and [docs/scheduling.md](docs/scheduling.md#4-newsletter-enqueue-external-cron-joborg-not-vercel-cron).
+
+See [docs/deployment.md](docs/deployment.md), [docs/email-pipeline.md](docs/email-pipeline.md), [docs/email-delivery-ownership.md](docs/email-delivery-ownership.md), [docs/newsletter.md](docs/newsletter.md) and [docs/scheduling.md](docs/scheduling.md) for details.
 
 ## Checks
 

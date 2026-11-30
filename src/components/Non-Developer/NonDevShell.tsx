@@ -81,6 +81,16 @@ export default function NonDevShell({ children }: { children: React.ReactNode })
                     <Icon name="List" strokeWidth={2} size={22} />
                   </button>
                 </Tooltip>
+                <Tooltip label="Scheduled newsletters" placement="right">
+                  <button
+                    type="button"
+                    aria-label="Scheduled newsletters"
+                    onClick={() => router.push("/non-dev/schedules")}
+                    className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                  >
+                    <Icon name="FileClock" strokeWidth={2} size={22} />
+                  </button>
+                </Tooltip>
                 <Tooltip label="Account settings" placement="right">
                   <button
                     type="button"

@@ -99,6 +99,16 @@ enum SuppressionReason {
   @@map("suppression_reason")
 }
 
+/// Lifecycle of a platform-authored newsletter issue.
+enum NewsletterIssueStatus {
+  draft
+  scheduled
+  sent
+  canceled
+
+  @@map("newsletter_issue_status")
+}
+
 model User {
   id                     String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
   name                   String
@@ -128,6 +138,7 @@ model User {
   createdApiKeys          ApiKey[]          @relation("ApiKeyCreator")
   createdOutboundMessages OutboundMessage[] @relation("OutboundMessageCreator")
   systemMessages          OutboundMessage[] @relation("SystemMessageRecipient")
+  newsletterIssues        NewsletterIssue[] @relation("NewsletterIssueCreator")
   auditLogs               AuditLog[]        @relation("AuditActor")
 
   @@map("users")
@@ -409,6 +420,30 @@ model Suppression {
   createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("suppressions")
+}
+
+/// A platform-authored newsletter issue, composed by a global admin and
+/// delivered to opted-in users at their own local 9:00 AM. Content is stored
+/// verbatim; per-user substitution is intentionally not supported.
+model NewsletterIssue {
+  id             String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  subject        String
+  htmlBody       String                @map("html_body") @db.Text
+  textBody       String?               @map("text_body") @db.Text
+  /// JSON filter, e.g. { "interest": "developer", "role": "user" }.
+  audienceFilter Json?                 @map("audience_filter") @db.JsonB
+  /// Eligible for delivery from this UTC instant onward, at each user's next
+  /// local 9 AM. Older issues are retired so only the latest is ever sent.
+  publishAt      DateTime              @map("publish_at") @db.Timestamptz(6)
+  status         NewsletterIssueStatus @default(scheduled)
+  createdById    String?               @map("created_by_id") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("NewsletterIssueCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status, publishAt], map: "newsletter_issues_status_publish_idx")
+  @@map("newsletter_issues")
 }
 
 /// A workspace's recurring newsletter slot. The external cron reads enabled

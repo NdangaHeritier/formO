@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dedupeKey,
   isDueAtLocal,
+  isWithinLocalHour,
   isValidTimezone,
   localDateKey,
   tokensEqual,
@@ -63,6 +64,18 @@ describe("newsletter helpers", () => {
     expect(isDueAtLocal(new Date("2026-06-15T07:30:00.000Z"), "Africa/Johannesburg", 9, 30)).toBe(true);
 
     expect(isDueAtLocal(new Date("2026-06-15T09:00:00.000Z"), "Not/AZone")).toBe(false);
+  });
+
+  it("isWithinLocalHour covers the whole hour so any cron cadence catches it", () => {
+    const withinHour = new Date("2026-06-15T09:47:00.000Z");
+    expect(isWithinLocalHour(withinHour, "UTC")).toBe(true);
+    expect(isWithinLocalHour(withinHour, "UTC", 10)).toBe(false);
+    // Africa/Johannesburg is UTC+2: 07:xxZ is 09:xx local.
+    expect(isWithinLocalHour(new Date("2026-06-15T07:47:00.000Z"), "Africa/Johannesburg")).toBe(true);
+    // Asia/Kolkata is UTC+5:30: 03:xxZ is 09:xx local.
+    expect(isWithinLocalHour(new Date("2026-06-15T03:47:00.000Z"), "Asia/Kolkata")).toBe(true);
+    expect(isWithinLocalHour(withinHour, "Not/AZone")).toBe(false);
+    expect(isWithinLocalHour(new Date("2026-06-15T09:00:00.000Z"), "UTC", 24)).toBe(false);
   });
 
   it("localDateKey follows the timezone across a UTC day boundary", () => {
