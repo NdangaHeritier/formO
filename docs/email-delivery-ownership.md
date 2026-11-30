@@ -44,6 +44,14 @@ holds an admin/owner workspace role. Server layouts in `src/app/developer` and
 / `requireNonDeveloperWorkspace` enforce it on API routes. There is no
 "Switch view" control.
 
+There is a **third, separate surface** for platform administration. `/admin`
+and `/admin/newsletter` use their own `AdminShell`, route tree and navigation —
+not the developer or non-developer shells — and are gated by the global
+`User.role === "admin"` through `requirePlatformAdmin`. Workspace roles and the
+onboarding `interest` do not grant admin access, and admin access does not
+grant developer access. The admin surface owns platform-wide newsletter
+authoring and platform statistics; it never exposes workspace SMTP secrets.
+
 ### Non-developer surfaces
 
 All of these views use the same shell geometry as the developer surface and are
